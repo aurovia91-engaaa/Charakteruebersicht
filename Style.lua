@@ -8,7 +8,7 @@ local DEFAULTS = {
     headSize = 14, textSize = 13, outline = "OUTLINE",
     theme = "dark", accentMode = "custom", accentR = 0.05, accentG = 0.82, accentB = 0.62, alpha = 0.92, accentA = 1, bgR = 0.05, bgG = 0.05, bgB = 0.06,
     showUpgrade = true, showSockets = true, showEnchants = true,
-    colGS = 0, colUp = 0, colEnch = 0, colSock = 0, colNeed = 0, needL = 0, needW = 0, needH = 22, blockCombat = true, autoRemove = true, halfCrests = false, showTier = true, lootW = 660, lootH = 620, lootIcon = 32,
+    colGS = 0, colUp = 0, colEnch = 0, colSock = 0, colNeed = 0, needL = 0, needW = 0, needH = 22, blockCombat = true, autoRemove = true, halfCrests = false, showTier = true, inviteGuild = true, inviteFriends = true, lootW = 660, lootH = 620, lootIcon = 32,
 }
 local GAME_FONTS = {
     ["Friz Quadrata"] = "Fonts\\FRIZQT__.TTF", ["Arial Narrow"] = "Fonts\\ARIALN.TTF",
@@ -559,7 +559,7 @@ function ns.OpenSettings()
         end
         local navY = -38
         for _, group in ipairs({
-            { L("ALLGEMEIN"), L("Fenster"), L("Farbe"), L("Schriftart"), L("Sichtbarkeit") },
+            { L("ALLGEMEIN"), L("Fenster"), L("Farbe"), L("Schriftart"), L("Sichtbarkeit"), L("Einladungen") },
         }) do
             local head = window:CreateFontString(nil, "OVERLAY")
             head:SetFontObject(ns.fontSmall)
@@ -640,6 +640,12 @@ function ns.OpenSettings()
         Check(y - 128, "autoRemove", L("Erhaltene Items entfernen"))
         Check(y - 160, "halfCrests", L("Marken immer zum halben Preis"))
         Check(y - 192, "blockCombat", L("Im Kampf schließen und sperren"))
+        -- Einladungen
+        options = pages[5]
+        y = Card(-34, 3, L("Gruppeneinladungen"))
+        Check(y, "inviteGuild", L("Von Gildenmitgliedern automatisch annehmen"))
+        Check(y - 32, "inviteFriends", L("Von Freunden annehmen (auch Battle.net)"))
+        Label(y - 64, L("Alle anderen Einladungen bleiben offen."), ns.fontSmall)
         -- Dritte Karte auf der Fenster-Seite: Spalten verschieben
         options = pages[1]
         y = Card(-294, 4, L("GS, Aufwertung, Verzauberung, Sockel verschieben"))

@@ -88,6 +88,15 @@ local EN = {
     ["  |cffff8040Neue Saison: Add-on-Update nötig|r"] = "  |cffff8040New season: add-on update needed|r",
     [" - Klick zum Auswählen."] = " - click to choose.",
     ["Itemgröße"] = "Item size",
+    ["Einladungen"] = "Invites", ["Gruppeneinladungen"] = "Group invites",
+    ["Von Gildenmitgliedern automatisch annehmen"] = "Auto-accept from guild members",
+    ["Von Freunden annehmen (auch Battle.net)"] = "Accept from friends (incl. Battle.net)",
+    ["Alle anderen Einladungen bleiben offen."] = "All other invites stay open.",
+    ["Einladung automatisch angenommen: "] = "Invite auto-accepted: ",
+    ["Quest-Sitzung"] = "quest session", ["das Spiel verrät nicht, wer einlädt"] = "the game hides who is inviting",
+    ["du bist schon in einer Gruppe"] = "you are already in a group", ["du bist in der Warteschlange"] = "you are queued",
+    ["Haken aus"] = "disabled", ["ja"] = "yes", ["nein"] = "no", ["nicht erkannt"] = "not recognised",
+    ["Gilde: "] = "Guild: ", ["Freund: "] = "Friend: ", ["Einladung nicht angenommen: "] = "Invite not accepted: ",
     ["offen"] = "not earned", ["Rabatt aktiv"] = "discount active", ["erreicht"] = "earned",
 }
 

@@ -277,3 +277,68 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         C_Timer.After(0.5, Process)
     end
 end)
+
+---------------------------------------------------------------------------
+-- Aufwertungsstufe eines gespeicherten Teils
+-- Direkt nach dem Einloggen kennt das Spiel die Items der anderen Charaktere noch nicht und
+-- liefert keine Stufe. Dann: Daten anfordern, so lange den gemerkten Stand nehmen.
+---------------------------------------------------------------------------
+local waiting, refreshPending = {}, false
+
+local function ItemID(link)
+    return tonumber(link:match("item:(%d+)"))
+end
+
+local function Loaded(link)
+    local id = ItemID(link)
+    if not (id and C_Item.IsItemDataCachedByID) or C_Item.IsItemDataCachedByID(id) then return true end
+    if not waiting[id] then
+        waiting[id] = true
+        if C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+    end
+    return false
+end
+
+function ns.UpgradeInfo(item)
+    local link = item and item.link
+    if not (link and C_Item.GetItemUpgradeInfo) then return nil end
+    local loaded = Loaded(link)
+    local info = C_Item.GetItemUpgradeInfo(link)
+    if info and info.maxLevel and info.maxLevel > 0 and info.currentLevel then
+        item.up = { currentLevel = info.currentLevel, maxLevel = info.maxLevel, trackString = info.trackString }
+        return item.up
+    end
+    if loaded then
+        item.up = nil -- geladen und ohne Aufwertungspfad
+        return nil
+    end
+    return item.up
+end
+
+-- Beim Einloggen alle gespeicherten Teile aller Charaktere anfordern
+function ns.PreloadItems()
+    for _, c in pairs(CharUebersichtDB and CharUebersichtDB.chars or {}) do
+        for _, item in pairs(c.equip or {}) do ns.UpgradeInfo(item) end
+    end
+end
+
+local loader = CreateFrame("Frame")
+pcall(loader.RegisterEvent, loader, "ITEM_DATA_LOAD_RESULT")
+pcall(loader.RegisterEvent, loader, "PLAYER_ENTERING_WORLD")
+loader:SetScript("OnEvent", function(_, event, itemID)
+    if event == "PLAYER_ENTERING_WORLD" then
+        C_Timer.After(1, ns.PreloadItems)
+        return
+    end
+    if not waiting[itemID] then return end
+    waiting[itemID] = nil
+    -- viele Items kommen kurz hintereinander: nur einmal neu zeichnen
+    if not refreshPending then
+        refreshPending = true
+        C_Timer.After(0.2, function()
+            refreshPending = false
+            if ns.Refresh then ns.Refresh() end
+        end)
+    end
+end)
+ns.loaderFrame = loader

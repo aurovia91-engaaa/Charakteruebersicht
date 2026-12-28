@@ -111,8 +111,8 @@ function ns.MoveChar(key, targetKey)
 end
 
 -- Aufwertung und Sockel werden aus dem gespeicherten Link gelesen
-local function UpgradeText(link)
-    local info = link and C_Item.GetItemUpgradeInfo and C_Item.GetItemUpgradeInfo(link)
+local function UpgradeText(item)
+    local info = ns.UpgradeInfo(item)
     if not info or not info.maxLevel or info.maxLevel == 0 then return "" end
     return string.format("%s %d/%d", info.trackString or "", info.currentLevel or 0, info.maxLevel)
 end
@@ -156,7 +156,7 @@ end
 function ns.CrestText(c)
     local sum, order, total = {}, {}, 0
     for _, item in pairs(c.equip) do
-        local info = item.link and C_Item.GetItemUpgradeInfo and C_Item.GetItemUpgradeInfo(item.link)
+        local info = ns.UpgradeInfo(item)
         if info and info.maxLevel and info.currentLevel and info.currentLevel < info.maxLevel then
             local track = info.trackString or "?"
             if not sum[track] then order[#order + 1] = track end
@@ -241,7 +241,7 @@ local function ShowDetail()
         row.link = item and item.link
         row.item:SetText(item and item.link or L("|cff808080leer|r"))
         row.ilvl:SetText(item and item.ilvl or "")
-        row.up:SetText(UpgradeText(row.link))
+        row.up:SetText(UpgradeText(item))
         row.sock:SetText(SocketText(row.link, row.slot))
         row.ench:SetText(EnchantText(row.link, row.slot))
         if not row.need:HasFocus() then
@@ -444,7 +444,7 @@ end
 
 -- Sammelt echte Daten aus dem Spiel, damit die Aufwertung gezielt korrigiert werden kann
 function ns.Diagnose()
-    local out = { "Diagnose Meine Charaktere 12.4" }
+    local out = { "Diagnose Meine Charaktere 13.1" }
     local function Add(label, link)
         local raw = link and link:match("item:[%-%d:]+")
         if not raw then return end

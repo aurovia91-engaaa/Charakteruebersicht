@@ -3,7 +3,7 @@
 ## Title-deDE: Meine Charaktere
 ## OptionalDeps: LibSharedMedia-3.0, Simulationcraft, KeystoneLoot
 ## Notes: Ausruestung aller Charaktere mit eigener Wunschliste
-## Version: 12.4
+## Version: 13.1
 ## SavedVariables: CharUebersichtDB
 ## IconTexture: Interface\AddOns\Charakteruebersicht\katze.tga
 ## AddonCompartmentFunc: CharUebersicht_Toggle
@@ -12,6 +12,7 @@ Locale.lua
 Core.lua
 Style.lua
 BonusRoll.lua
+Invite.lua
 TierBar.lua
 Picker.lua
 Minimap.lua
