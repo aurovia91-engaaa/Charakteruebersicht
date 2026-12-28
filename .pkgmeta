@@ -3,3 +3,5 @@ package-as: Charakteruebersicht
 ignore:
   - README.md
   - CHANGELOG.md
+
+manual-changelog: CHANGELOG.md
