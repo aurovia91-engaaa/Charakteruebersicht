@@ -445,7 +445,7 @@ end
 
 -- Sammelt echte Daten aus dem Spiel, damit die Aufwertung gezielt korrigiert werden kann
 function ns.Diagnose()
-    local out = { "Diagnose Meine Charaktere 13.4" }
+    local out = { "Diagnose Meine Charaktere 13.6" }
     local function Add(label, link)
         local raw = link and link:match("item:[%-%d:]+")
         if not raw then return end
@@ -489,6 +489,7 @@ StaticPopupDialogs["CHARUEBERSICHT_DELETE"] = {
         selected = nil
         SortedKeys()
         ns.Refresh()
+        if ns.RefreshPicker then ns.RefreshPicker() end
     end,
     timeout = 0,
     whileDead = true,
@@ -529,7 +530,6 @@ function ns.Layout()
     local free = width - 156 - upW - sockW - enchW -- Platz fuer Gegenstand und L("Braucht noch")
     local need = math.floor(free * 0.55)
     local item = free - need
-    -- Grundplaetze der Spalten, dazu die eigene Verschiebung aus den Einstellungen
     local base = 86 + item
     -- Grundplaetze der Spalten, dazu die eigene Verschiebung aus den Einstellungen.
     -- Das Fenster bleibt dabei immer gleich gross, nichts wird ueber den Rand geschoben.

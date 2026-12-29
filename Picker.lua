@@ -211,10 +211,31 @@ end
 local picker, request, scanning, pending
 local lines, buttons, rules = {}, {}, {}
 
-function ns.SlotsFor(equipLoc)
+-- Wer darf eine Waffe in die Schildhand nehmen? Nach Spezialisierung, ohne Wahl nach Klasse.
+local DUAL_CLASS = { [1] = true, [3] = true, [4] = true, [6] = true, [7] = true, [10] = true, [12] = true }
+local DUAL_SPEC = {
+    [72] = true, [255] = true, [259] = true, [260] = true, [261] = true, [251] = true, [263] = true,
+    [268] = true, [269] = true, [577] = true, [581] = true, [1480] = true,
+}
+local OFFHAND_ONLY_DUAL = { INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true }
+
+local function OffhandAllowed(equipLoc, classID, specID)
+    if not classID or classID == 0 then return true end
+    local all = not specID or specID == 0
+    if equipLoc == "INVTYPE_2HWEAPON" then -- zwei Zweihaender: nur Furor-Krieger
+        return specID == 72 or (all and classID == 1)
+    end
+    if not OFFHAND_ONLY_DUAL[equipLoc] then return true end -- Schild, Nebenhand-Gegenstand
+    if all then return DUAL_CLASS[classID] == true end
+    return DUAL_SPEC[specID] == true
+end
+
+function ns.SlotsFor(equipLoc, classID, specID)
     local t = {}
     for _, slot in ipairs(ns.SLOTS) do
-        if SLOT_TYPES[slot[1]][equipLoc] then t[#t + 1] = slot[1] end
+        if SLOT_TYPES[slot[1]][equipLoc] and (slot[1] ~= 17 or OffhandAllowed(equipLoc, classID, specID)) then
+            t[#t + 1] = slot[1]
+        end
     end
     return t
 end
@@ -243,7 +264,7 @@ local function TokenSlots(boss, itemID)
 end
 
 function ns.ItemSlots(item)
-    return item.tokenSlots or ns.SlotsFor(item.equipLoc)
+    return item.tokenSlots or item.slots or ns.SlotsFor(item.equipLoc)
 end
 
 -- Alle passenden Gegenstaende fuer Klasse und Platz einsammeln
@@ -305,7 +326,7 @@ function ns.CollectLoot(classID, specID, slot, mode)
                 if item and item.itemID and item.name and not seen[item.itemID] then
                     local equipLoc = select(4, C_Item.GetItemInfoInstant(item.itemID))
                     local boss = bossName[item.encounterID] or L("Sonstiges")
-                    local possible = ns.SlotsFor(equipLoc)
+                    local possible = ns.SlotsFor(equipLoc, classID, specID)
                     local tokenSlots = isRaid and #possible == 0 and TokenSlots(boss, item.itemID) or nil
                     local fits = not slot and (tokenSlots or #possible > 0)
                     for _, s in ipairs(slot and (tokenSlots or possible) or {}) do
@@ -315,7 +336,7 @@ function ns.CollectLoot(classID, specID, slot, mode)
                         seen[item.itemID] = true
                         found[#found + 1] = { itemID = item.itemID, name = item.name, link = item.link, equipLoc = equipLoc,
                             isRaid = isRaid, instance = instanceName, instanceID = instanceID,
-                            boss = boss, tokenSlots = tokenSlots,
+                            boss = boss, tokenSlots = tokenSlots, slots = possible[1] and possible or nil,
                             icon = item.icon,
                             -- vom Spiel als "sehr selten" markiert
                             veryRare = item.displayAsVeryRare or item.displayAsExtremelyRare,
@@ -366,7 +387,7 @@ end
 
 -- Ist der Gegenstand schon vorgemerkt? Liefert den Platz.
 local function MarkedSlot(c, item, anyVariant)
-    for _, slot in ipairs(ns.ItemSlots(item)) do
+    for _, slot in ipairs(item.tokenSlots or ns.SlotsFor(item.equipLoc)) do
         local link = c.wish and c.wish[slot]
         local need = c.needs[slot] or ""
         local rare = need:find("(Mythisch " .. TOP_LEVEL .. ")", 1, true) ~= nil
@@ -564,7 +585,7 @@ end
 function Update()
     local mode = Mode()
     local c = CharUebersichtDB.chars[request.key]
-    if not c then return end
+    if not c then return picker:Hide() end -- Charakter wurde geloescht
     -- Groesse aus den Einstellungen (Fenster - Beutefenster)
     local s = ns.Settings()
     picker:SetSize(s.lootW, s.lootH)

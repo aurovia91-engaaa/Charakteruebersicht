@@ -70,7 +70,7 @@ function ns.ScanEquipment(changed) -- changed = selbst gewechselte Plaetze { [pl
         if link then
             local ilvl = C_Item.GetDetailedItemLevelInfo(link)
             local old = c.equip[id]
-            if not (old and old.link == link and old.ilvl == (ilvl or 0)) then
+            if not (old and old.link == link and (not ilvl or old.ilvl == ilvl)) then
                 c.equip[id] = { link = link, ilvl = ilvl or 0 }
             end
         elseif changed and changed[id] and not GetInventoryItemID("player", id) then
@@ -90,15 +90,20 @@ end
 ---------------------------------------------------------------------------
 local function Serialize(v, out)
     local t = type(v)
-    if t == "string" then
+    if t == "boolean" then
+        out[#out + 1] = v and "b1" or "b0"
+    elseif t == "string" then
         out[#out + 1] = "s" .. #v .. ":" .. v
     elseif t == "number" then
         out[#out + 1] = "n" .. string.format(v == math.floor(v) and "%.0f" or "%.4f", v) .. ";"
     elseif t == "table" then
         out[#out + 1] = "{"
+        local known = { string = true, number = true, table = true, boolean = true }
         for k, val in pairs(v) do
-            Serialize(k, out)
-            Serialize(val, out)
+            if known[type(val)] then -- sonst stuende ein Name ohne Wert im Text
+                Serialize(k, out)
+                Serialize(val, out)
+            end
         end
         out[#out + 1] = "}"
     end
@@ -106,7 +111,11 @@ end
 
 local function Deserialize(s, pos, depth)
     local tag = s:sub(pos, pos)
-    if tag == "s" then
+    if tag == "b" then
+        local flag = s:sub(pos + 1, pos + 1)
+        assert(flag == "0" or flag == "1")
+        return flag == "1", pos + 2
+    elseif tag == "s" then
         local len, start = s:match("^(%d+):()", pos + 1)
         len = assert(tonumber(len))
         assert(start + len - 1 <= #s)

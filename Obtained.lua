@@ -74,7 +74,10 @@ function ns.RemoveObtained()
             end
         end
     end
-    if changed and ns.Refresh then ns.Refresh() end
+    if changed then
+        if ns.Refresh then ns.Refresh() end
+        if ns.RefreshPicker then ns.RefreshPicker() end
+    end
 end
 
 function ns.CloseAll()

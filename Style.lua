@@ -44,15 +44,17 @@ function ns.Settings()
 end
 
 -- Schriften des Spiels plus die aus anderen Add-ons (LibSharedMedia), falls vorhanden
-local function Fonts()
+local function Fonts(withNames)
     local all, names = {}, {}
     for name, path in pairs(GAME_FONTS) do all[name] = path end
     local lib = LibStub and LibStub("LibSharedMedia-3.0", true)
     if lib then
         for name, path in pairs(lib:HashTable("font")) do all[name] = path end
     end
-    for name in pairs(all) do names[#names + 1] = name end
-    table.sort(names)
+    if withNames then
+        for name in pairs(all) do names[#names + 1] = name end
+        table.sort(names)
+    end
     return all, names
 end
 
@@ -352,7 +354,9 @@ local function Slider(y, key, label, min, max)
     sl:SetObeyStepOnDrag(true)
     local function Show() value:SetText(tostring(ns.Settings()[key])) end
     sl:SetScript("OnValueChanged", function(_, v)
-        ns.Settings()[key] = math.floor(v + 0.5)
+        local new = math.floor(v + 0.5)
+        if ns.Settings()[key] == new then return Show() end
+        ns.Settings()[key] = new
         Show()
         Changed()
     end)
@@ -379,7 +383,7 @@ local function Slider(y, key, label, min, max)
 end
 
 local function FontList()
-    local _, names = Fonts()
+    local _, names = Fonts(true)
     local list = {}
     for i, name in ipairs(names) do list[i] = { name, name } end
     return list
@@ -696,6 +700,7 @@ function ns.OpenSettings()
         local reset = ns.Button(window, L("Zurücksetzen"), 154, function()
             CharUebersichtDB.settings = nil
             if CharUebersichtFrame and CharUebersichtFrame.SetScale then CharUebersichtFrame:SetScale(1) end
+            if CharUebersichtPicker and CharUebersichtPicker.SetScale then CharUebersichtPicker:SetScale(1) end
             options:Hide()
             options = nil
             Changed()
