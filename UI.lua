@@ -181,8 +181,16 @@ local CAN_ADD_SOCKET = { [1] = true, [9] = true, [6] = true } -- Kopf, Handgelen
 -- Verzauberbare Plaetze in Midnight; die Schildhand zaehlt nur, wenn dort eine Waffe liegt
 local ENCHANTABLE = { [1] = true, [3] = true, [5] = true, [7] = true, [8] = true, [11] = true, [12] = true, [16] = true }
 local OFFHAND_WEAPON = { INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true, INVTYPE_2HWEAPON = true }
-local ENCHANTED = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14|t"
-local MISSING = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14|t"
+-- Rauten (und Haken/X fuer die Verzauberung) (Farbe steht am Ende: Rot, Gruen, Blau)
+local function Diamond(name, color)
+    return "|TInterface\\AddOns\\Charakteruebersicht\\" .. name .. ":14:14:0:0:32:32:0:32:0:32:" .. color .. "|t"
+end
+local SOCKET_FULL = Diamond("sockel_voll", "64:230:90")
+local SOCKET_EMPTY = Diamond("sockel_leer", "255:96:96")
+local SOCKET_NEW = Diamond("sockel_neu", "255:255:255")
+
+local ENCHANTED = Diamond("vz_ja", "64:230:90") -- gruener Haken
+local MISSING = Diamond("vz_nein", "255:96:96") -- rotes X
 
 local function EnchantText(link, slot)
     if not link then return "" end
@@ -209,10 +217,12 @@ local function SocketText(link, slot)
     local total = C_Item.GetItemNumSockets and C_Item.GetItemNumSockets(link) or 0
     total = math.max(total, filled)
     if total == 0 then
-        return CAN_ADD_SOCKET[slot] and L("|cffff6060fehlt|r") or ""
+        return CAN_ADD_SOCKET[slot] and SOCKET_NEW or ""
     end
-    return string.format("%s%d/%d|r", filled < total and "|cffff6060" or "|cff40ff40", filled, total)
+    -- je Sockel eine Raute: zuerst die vollen, dann die leeren
+    return SOCKET_FULL:rep(filled) .. SOCKET_EMPTY:rep(total - filled)
 end
+ns.SocketText = SocketText
 
 -- Schreibmarke aus den "Braucht noch"-Feldern nehmen
 function ns.ClearNeedFocus()
@@ -445,7 +455,7 @@ end
 
 -- Sammelt echte Daten aus dem Spiel, damit die Aufwertung gezielt korrigiert werden kann
 function ns.Diagnose()
-    local out = { "Diagnose Meine Charaktere 13.6" }
+    local out = { "Diagnose Meine Charaktere 14.0" }
     local function Add(label, link)
         local raw = link and link:match("item:[%-%d:]+")
         if not raw then return end
@@ -508,6 +518,9 @@ function ns.DeleteSelected()
     if popup and popup.Raise then popup:Raise() end
 end
 
+-- Breite der beiden Symbol-Spalten
+local ENCH_W, SOCK_W = 30, 44
+
 -- Verteilt alles passend zur eingestellten Breite und Hoehe
 function ns.Layout()
     if not main then return end
@@ -554,6 +567,10 @@ function ns.Layout()
     detail.headSock:SetPoint("TOPLEFT", sockX, -24)
     detail.headSock:SetShown(s.showSockets)
     detail.headEnch:SetPoint("TOPLEFT", enchX, -24)
+    detail.headEnch:SetWidth(ENCH_W)
+    detail.headEnch:SetJustifyH("CENTER")
+    detail.headSock:SetWidth(SOCK_W)
+    detail.headSock:SetJustifyH("CENTER")
     detail.headEnch:SetShown(s.showEnchants)
     detail.head350:SetPoint("TOPLEFT", needX, -24)
     detail.head350:SetWidth(needW) -- Ueberschrift mittig ueber den Feldern
@@ -568,9 +585,16 @@ function ns.Layout()
         row.ilvl:SetPoint("TOPLEFT", ilvlX, y - 4)
         row.up:SetPoint("TOPLEFT", upX, y - 4)
         row.up:SetShown(s.showUpgrade)
-        row.sock:SetPoint("TOPLEFT", sockX, y - 4)
+        row.sock:ClearAllPoints()
+        row.sock:SetWidth(SOCK_W)
+        row.sock:SetJustifyH("CENTER")
+        row.sock:SetPoint("CENTER", detail, "TOPLEFT", sockX + SOCK_W / 2, y - 10)
         row.sock:SetShown(s.showSockets)
-        row.ench:SetPoint("TOPLEFT", enchX + 4, y - 3)
+        -- beide Symbole an der Mitte ausrichten: gleiche Hoehe, mittig unter der Ueberschrift
+        row.ench:ClearAllPoints()
+        row.ench:SetWidth(ENCH_W)
+        row.ench:SetJustifyH("CENTER")
+        row.ench:SetPoint("CENTER", detail, "TOPLEFT", enchX + ENCH_W / 2, y - 10)
         row.ench:SetShown(s.showEnchants)
         row.need:SetPoint("TOPLEFT", needX, y)
         row.need:SetSize(needW, boxH)
