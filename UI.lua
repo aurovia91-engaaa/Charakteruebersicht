@@ -426,6 +426,7 @@ local function ShowIO(isImport, report)
         ioFrame = f
     end
     ioFrame:Show()
+    ioFrame:Raise() -- vor dem Einstellungsfenster
     ioFrame.ok:SetShown(isImport)
     if report then
         ioFrame.hint:SetText(L("Alles ist markiert: Strg+C drücken und in den Chat mit Claude einfügen."))
@@ -444,7 +445,7 @@ end
 
 -- Sammelt echte Daten aus dem Spiel, damit die Aufwertung gezielt korrigiert werden kann
 function ns.Diagnose()
-    local out = { "Diagnose Meine Charaktere 13.1" }
+    local out = { "Diagnose Meine Charaktere 13.4" }
     local function Add(label, link)
         local raw = link and link:match("item:[%-%d:]+")
         if not raw then return end
@@ -493,6 +494,18 @@ StaticPopupDialogs["CHARUEBERSICHT_DELETE"] = {
     whileDead = true,
     hideOnEscape = true,
 }
+
+-- Knoepfe im Einstellungsfenster
+ns.ShowIO = ShowIO
+
+function ns.DeleteSelected()
+    if not (selected and CharUebersichtDB.chars[selected]) then
+        print(L("|cffffd100Meine Charaktere:|r ") .. L("Bitte zuerst im Hauptfenster einen Charakter anklicken."))
+        return
+    end
+    local popup = StaticPopup_Show("CHARUEBERSICHT_DELETE", selected, nil, selected)
+    if popup and popup.Raise then popup:Raise() end
+end
 
 -- Verteilt alles passend zur eingestellten Breite und Hoehe
 function ns.Layout()
@@ -705,20 +718,10 @@ local function Build()
     end)
     crestHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local export = Button(main, "Export", 90, function() ShowIO(false) end)
-    export:SetPoint("BOTTOMLEFT", 14, 12)
-    local import = Button(main, "Import", 90, function() ShowIO(true) end)
-    import:SetPoint("LEFT", export, "RIGHT", 6, 0)
-    local loot = Button(main, L("Beute ansehen"), 130, function() ns.OpenPicker(selected) end)
-    loot:SetPoint("LEFT", import, "RIGHT", 6, 0)
     local options = Button(main, L("Einstellungen"), 110, ns.OpenSettings)
-    options:SetPoint("LEFT", loot, "RIGHT", 6, 0)
-    local delete = Button(main, L("Charakter löschen"), 140, function()
-        if selected then
-            StaticPopup_Show("CHARUEBERSICHT_DELETE", selected, nil, selected)
-        end
-    end)
-    delete:SetPoint("BOTTOMRIGHT", -22, 12) -- Platz fuer den Griff
+    options:SetPoint("BOTTOMLEFT", 14, 12)
+    local loot = Button(main, L("Beute ansehen"), 140, function() ns.OpenPicker(selected) end)
+    loot:SetPoint("BOTTOMRIGHT", -22, 12) -- Platz fuer den Griff
     ns.Grip(main, "mainScale")
     ns.Layout()
 end

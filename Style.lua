@@ -684,6 +684,13 @@ function ns.OpenSettings()
         pages.scroll = scroll
         ShowTab(activeTab)
 
+        -- unten links: Import, Export, Charakter loeschen, Item-Diagnose, Zuruecksetzen
+        local import = ns.Button(window, "Import", 154, function() ns.ShowIO(true) end)
+        import:SetPoint("BOTTOMLEFT", 16, 120)
+        local export = ns.Button(window, "Export", 154, function() ns.ShowIO(false) end)
+        export:SetPoint("BOTTOMLEFT", 16, 94)
+        local delete = ns.Button(window, L("Charakter löschen"), 154, function() ns.DeleteSelected() end)
+        delete:SetPoint("BOTTOMLEFT", 16, 68)
         local diag = ns.Button(window, L("Item-Diagnose"), 154, function() ns.Diagnose() end)
         diag:SetPoint("BOTTOMLEFT", 16, 42)
         local reset = ns.Button(window, L("Zurücksetzen"), 154, function()

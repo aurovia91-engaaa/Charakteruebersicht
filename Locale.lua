@@ -97,6 +97,7 @@ local EN = {
     ["du bist schon in einer Gruppe"] = "you are already in a group", ["du bist in der Warteschlange"] = "you are queued",
     ["Haken aus"] = "disabled", ["ja"] = "yes", ["nein"] = "no", ["nicht erkannt"] = "not recognised",
     ["Gilde: "] = "Guild: ", ["Freund: "] = "Friend: ", ["Einladung nicht angenommen: "] = "Invite not accepted: ",
+    ["Bitte zuerst im Hauptfenster einen Charakter anklicken."] = "Please click a character in the main window first.",
     ["offen"] = "not earned", ["Rabatt aktiv"] = "discount active", ["erreicht"] = "earned",
 }
 
