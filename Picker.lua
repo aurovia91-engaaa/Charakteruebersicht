@@ -852,7 +852,7 @@ local function Build()
     hint:SetFontObject(ns.fontSmall)
     hint:SetPoint("BOTTOMLEFT", 14, 10)
     hint:SetText(L("Linksklick: auf die BiS-Liste   -   Rechtsklick: Bonuswurf (Würfel)"))
-    ns.Grip(picker, "pickerScale")
+    ns.KeepScale(picker, "pickerScale")
 
     -- Reiter unten am Fenster: Dungeons oder Schlachtzuege
     picker:SetClampRectInsets(0, 0, 0, -28)

@@ -210,6 +210,7 @@ function ns.Import(text)
             new.needs = type(new.needs) == "table" and new.needs or {}
             new.note = type(new.note) == "string" and new.note or ""
             new.wish = type(new.wish) == "table" and new.wish or {}
+            new.plan = type(new.plan) == "table" and new.plan or nil
             new.notesUpdated = tonumber(new.notesUpdated) or 0
             local old = CharUebersichtDB.chars[key]
             if not old then
@@ -220,6 +221,7 @@ function ns.Import(text)
                 local base = old
                 if new.updated > (old.updated or 0) then base = new end
                 base.needs, base.wish, base.note, base.notesUpdated = notes.needs, notes.wish, notes.note, notes.notesUpdated
+                base.plan = notes.plan
                 -- Bonuswurf-Haken aus beiden Staenden behalten
                 local rolled = {}
                 for _, from in ipairs({ old.rolled or {}, type(new.rolled) == "table" and new.rolled or {} }) do

@@ -9,6 +9,7 @@ local DEFAULTS = {
     theme = "dark", accentMode = "custom", accentR = 0.05, accentG = 0.82, accentB = 0.62, alpha = 0.92, accentA = 1, bgR = 0.05, bgG = 0.05, bgB = 0.06,
     showUpgrade = true, showSockets = true, showEnchants = true,
     colGS = 0, colUp = 0, colEnch = 0, colSock = 0, colNeed = 0, needL = 0, needW = 0, needH = 22, blockCombat = true, autoRemove = true, halfCrests = false, showTier = true, inviteGuild = true, inviteFriends = true, lootW = 660, lootH = 620, lootIcon = 32,
+    weekColW = 78, weekRowH = 20, weekR = 1, weekG = 1, weekB = 1,
 }
 local GAME_FONTS = {
     ["Friz Quadrata"] = "Fonts\\FRIZQT__.TTF", ["Arial Narrow"] = "Fonts\\ARIALN.TTF",
@@ -25,6 +26,7 @@ ns.fontHead = CreateFont("CharUebersichtFontHead")
 ns.fontList = CreateFont("CharUebersichtFontList")
 ns.fontText = CreateFont("CharUebersichtFontText")
 ns.fontSmall = CreateFont("CharUebersichtFontSmall")
+ns.fontWeek = CreateFont("CharUebersichtFontWeek")
 
 local filled -- Standardwerte nur einmal je Einstellungstabelle eintragen
 function ns.Settings()
@@ -40,6 +42,10 @@ function ns.Settings()
     s.listSize = s.listSize or s.headSize
     s.listOutline = s.listOutline or s.outline
     s.rowHeight = s.rowHeight or 36
+    -- Woche-Fenster: ohne eigene Wahl wie der normale Text
+    s.weekFont = s.weekFont or s.textFont
+    s.weekSize = s.weekSize or s.textSize
+    s.weekZoom = s.weekZoom or math.floor((s.weekScale or 1) * 100 + 0.5) -- Skalierung in Prozent
     return s
 end
 
@@ -67,6 +73,7 @@ function ns.ApplyFonts()
     Apply(ns.fontHead, s.headFont, s.headSize, 1, 1, 1)
     Apply(ns.fontList, s.listFont, s.listSize, 1, 1, 1, s.listOutline)
     Apply(ns.fontText, s.textFont, s.textSize, 0.95, 0.95, 0.95)
+    Apply(ns.fontWeek, s.weekFont, s.weekSize, s.weekR, s.weekG, s.weekB)
     Apply(ns.fontSmall, s.textFont, math.max(9, s.textSize - 2), 0.65, 0.65, 0.65)
 end
 
@@ -178,40 +185,9 @@ for _, compare in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
     end)
 end
 
-local MIN_SCALE, MAX_SCALE = 0.6, 1.6
-
--- Griff unten rechts: mit der Maus ziehen macht das ganze Fenster groesser oder kleiner
-function ns.Grip(f, key)
-    local grip = CreateFrame("Button", nil, f)
-    grip:SetSize(16, 16)
-    grip:SetPoint("BOTTOMRIGHT", -1, 1)
-    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+-- Frueher gezogene Fenstergroesse behalten (die Ecke zum Ziehen gibt es nicht mehr)
+function ns.KeepScale(f, key)
     f:SetScale(ns.Settings()[key] or 1)
-
-    local function Stop() grip:SetScript("OnUpdate", nil) end
-    grip:SetScript("OnMouseDown", function()
-        local parent = UIParent:GetEffectiveScale()
-        local scale, eff = f:GetScale(), f:GetEffectiveScale()
-        local left, top = f:GetLeft() * eff, f:GetTop() * eff -- linke obere Ecke bleibt stehen
-        local size = (f:GetWidth() + f:GetHeight()) * eff
-        local startX, startY = GetCursorPosition()
-        grip:SetScript("OnUpdate", function()
-            if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then return Stop() end
-            local x, y = GetCursorPosition()
-            local new = scale * (1 + ((x - startX) + (startY - y)) / size)
-            new = math.max(MIN_SCALE, math.min(MAX_SCALE, new))
-            ns.Settings()[key] = new
-            f:SetScale(new)
-            f:ClearAllPoints()
-            f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / (parent * new), top / (parent * new))
-        end)
-    end)
-    grip:SetScript("OnMouseUp", Stop)
-    grip:SetScript("OnHide", Stop)
-    f.grip = grip
-    return grip
 end
 
 function ns.Panel(name, width, height, title)
@@ -256,6 +232,7 @@ local function Changed()
     if ns.Layout then ns.Layout() end
     if ns.Refresh then ns.Refresh() end
     if ns.RefreshPicker then ns.RefreshPicker() end
+    if ns.RefreshWeek then ns.RefreshWeek() end
 end
 
 local activeTab = 1
@@ -433,7 +410,9 @@ local swatches = {}
 local function UpdateSwatches()
     local s = ns.Settings()
     for mode, sw in pairs(swatches) do
-        if mode == "background" then
+        if mode == "week" then
+            sw:SetBackdropColor(s.weekR, s.weekG, s.weekB, 1)
+        elseif mode == "background" then
             sw:SetBackdropColor(s.bgR, s.bgG, s.bgB, 1)
         elseif mode == "class" then
             local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[select(2, UnitClass("player"))]
@@ -442,7 +421,7 @@ local function UpdateSwatches()
             sw:SetBackdropColor(s.accentR, s.accentG, s.accentB, 1)
         end
         local v = s.accentMode == mode and 1 or 0
-        if mode == "background" then v = 0.5 end
+        if mode == "background" or mode == "week" then v = 0.5 end
         sw:SetBackdropBorderColor(v, v, v, 1)
     end
 end
@@ -469,6 +448,25 @@ local function PickColor()
             UpdateSwatches()
             Changed()
         end,
+    })
+    ColorPickerFrame:SetFrameStrata("FULLSCREEN_DIALOG")
+    ColorPickerFrame:ClearAllPoints()
+    ColorPickerFrame:SetPoint("TOPLEFT", options, "TOPRIGHT", 8, 0)
+    ColorPickerFrame:Raise()
+end
+
+local function PickWeekColor()
+    local s = ns.Settings()
+    local r, g, b = s.weekR, s.weekG, s.weekB
+    local function Set(nr, ng, nb)
+        s.weekR, s.weekG, s.weekB = nr, ng, nb
+        UpdateSwatches()
+        Changed()
+    end
+    ColorPickerFrame:SetupColorPickerAndShow({
+        r = r, g = g, b = b, hasOpacity = false,
+        swatchFunc = function() Set(ColorPickerFrame:GetColorRGB()) end,
+        cancelFunc = function() Set(r, g, b) end,
     })
     ColorPickerFrame:SetFrameStrata("FULLSCREEN_DIALOG")
     ColorPickerFrame:ClearAllPoints()
@@ -650,15 +648,26 @@ function ns.OpenSettings()
         Check(y, "inviteGuild", L("Von Gildenmitgliedern automatisch annehmen"))
         Check(y - 32, "inviteFriends", L("Von Freunden annehmen (auch Battle.net)"))
         Label(y - 64, L("Alle anderen Einladungen bleiben offen."), ns.fontSmall)
+        -- Direkt unter "Fenster": Woche-Fenster
+        options = pages[1]
+        y = Card(-148, 6, L("Wochencheck"))
+        Slider(y, "weekColW", L("Breite (Spalten)"), 60, 140)
+        Slider(y - 32, "weekRowH", L("Höhe (Zeilen)"), 16, 34)
+        Choice(y - 64, "weekFont", L("Schriftart"), FontList)
+        Label(y - 96, L("Schriftfarbe"))
+        Swatch(CONTROL_X, y - 96, "week", L("Schriftfarbe wählen"), PickWeekColor)
+        Slider(y - 128, "weekSize", L("Schriftgröße"), 9, 18)
+        Slider(y - 160, "weekZoom", L("Skalierung in %"), 50, 200)
+        UpdateSwatches()
         -- Dritte Karte auf der Fenster-Seite: Spalten verschieben
         options = pages[1]
-        y = Card(-294, 4, L("GS, Aufwertung, Verzauberung, Sockel verschieben"))
+        y = Card(-536, 4, L("GS, Aufwertung, Verzauberung, Sockel verschieben"))
         Slider(y, "colGS", L("GS"), -200, 300)
         Slider(y - 32, "colUp", L("Aufwertung"), -200, 300)
         Slider(y - 64, "colEnch", L("Verzauberung"), -200, 300)
         Slider(y - 96, "colSock", L("Sockel"), -200, 300)
         -- Vierte Karte: Felder der BiS-Liste
-        y = Card(-472, 5, L("BiS-Liste"))
+        y = Card(-714, 5, L("BiS-Liste"))
         Slider(y, "colNeed", L("Verschieben"), -200, 300)
         Slider(y - 32, "needL", L("Breite nach links"), -200, 500)
         Slider(y - 64, "needW", L("Breite nach rechts"), -200, 800)
@@ -666,7 +675,7 @@ function ns.OpenSettings()
         Label(y - 128, L("0 = normale Position bzw. Breite"), ns.fontSmall)
         -- Karte unter "Fenster": Groesse des Beutefensters
         options = pages[1]
-        y = Card(-148, 3, L("Beutefenster"))
+        y = Card(-390, 3, L("Beutefenster"))
         Slider(y, "lootW", L("Breite"), 660, 1400)
         Slider(y - 32, "lootH", L("Höhe"), 450, 900)
         Slider(y - 64, "lootIcon", L("Itemgröße"), 24, 36)
@@ -679,11 +688,11 @@ function ns.OpenSettings()
         scroll.bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 1, 0)
         scroll.bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 1, 0)
         local child = CreateFrame("Frame", nil, scroll)
-        child:SetSize(CARD_W + 4, 652)
+        child:SetSize(CARD_W + 4, 894)
         scroll:SetScrollChild(child)
         pages[1]:SetParent(child)
         pages[1]:ClearAllPoints()
-        pages[1]:SetSize(WIN_W, 690)
+        pages[1]:SetSize(WIN_W, 932)
         pages[1]:SetPoint("TOPLEFT", child, "TOPLEFT", 2 - CARD_X, 30)
         pages.scroll = scroll
         ShowTab(activeTab)
@@ -701,13 +710,14 @@ function ns.OpenSettings()
             CharUebersichtDB.settings = nil
             if CharUebersichtFrame and CharUebersichtFrame.SetScale then CharUebersichtFrame:SetScale(1) end
             if CharUebersichtPicker and CharUebersichtPicker.SetScale then CharUebersichtPicker:SetScale(1) end
+            if CharUebersichtWeek and CharUebersichtWeek.SetScale then CharUebersichtWeek:SetScale(1) end
             options:Hide()
             options = nil
             Changed()
             ns.OpenSettings()
         end)
         reset:SetPoint("BOTTOMLEFT", 16, 16)
-        ns.Grip(window, "optScale")
+        ns.KeepScale(window, "optScale")
     end
     options:SetShown(not options:IsShown())
     if options:IsShown() then options:Raise() end

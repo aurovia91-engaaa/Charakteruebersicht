@@ -67,6 +67,7 @@ function ns.RemoveObtained()
             if tonumber(link:match("item:(%d+)")) == wish.id and GoodEnough(link, wish.mode, wish.level) then
                 print(L("|cffffd100Meine Charaktere:|r ") .. L("Erhalten und gestrichen: ") .. c.needs[wish.slot])
                 c.needs[wish.slot], c.wish[wish.slot] = nil, nil
+                if c.plan then c.plan[wish.slot] = nil end
                 c.notesUpdated = time()
                 table.remove(links, i) -- ein Teil erfuellt nur einen Wunsch
                 changed = true
@@ -82,7 +83,7 @@ end
 
 function ns.CloseAll()
     for _, name in ipairs({ "CharUebersichtFrame", "CharUebersichtPicker", "CharUebersichtIO",
-        "CharUebersichtOptions" }) do
+        "CharUebersichtOptions", "CharUebersichtWeek", "CharUebersichtWeekChooser" }) do
         local f = _G[name]
         if f and f:IsShown() then f:Hide() end
     end

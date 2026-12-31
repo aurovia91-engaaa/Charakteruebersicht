@@ -97,6 +97,8 @@ local function SortedKeys()
     return order
 end
 
+ns.SortedKeys = SortedKeys
+
 function ns.MoveChar(key, targetKey)
     local order, from, to = SortedKeys(), nil, nil
     for i, k in ipairs(order) do
@@ -108,6 +110,7 @@ function ns.MoveChar(key, targetKey)
         table.insert(order, to, key)
     end
     ns.Refresh()
+    if ns.RefreshWeek then ns.RefreshWeek() end
 end
 
 -- Aufwertung und Sockel werden aus dem gespeicherten Link gelesen
@@ -234,8 +237,30 @@ function ns.SetWish(key, slot, name, link)
     if not c then return end
     c.wish = c.wish or {}
     c.needs[slot], c.wish[slot] = name, link
+    if not name and c.plan then c.plan[slot] = nil end -- Platz geleert: Wuerfel weg
     c.notesUpdated = time()
     ns.ClearNeedFocus() -- sonst bliebe im angeklickten Feld der alte Text stehen
+    ns.Refresh()
+end
+
+-- Wuerfel neben dem Plus: hier will ich einen Bonuswurf benutzen
+local function ShowDie(row, on)
+    row.die.tex:SetDesaturated(not on)
+    row.die.tex:SetAlpha(on and 1 or 0.25)
+    if on then
+        local r, g, b = ns.Accent()
+        row.die:SetBackdropBorderColor(r, g, b, 1)
+    else
+        row.die:SetBackdropBorderColor(0.23, 0.23, 0.24, 1)
+    end
+end
+
+local function TogglePlan(slot)
+    local c = selected and CharUebersichtDB.chars[selected]
+    if not c then return end
+    c.plan = c.plan or {}
+    c.plan[slot] = not c.plan[slot] or nil
+    c.notesUpdated = time()
     ns.Refresh()
 end
 
@@ -243,7 +268,7 @@ local function ShowDetail()
     local c = selected and CharUebersichtDB.chars[selected]
     detail:SetShown(c ~= nil)
     if not c then return end
-    detail.title:SetText(string.format("%s - GS %s", c.name or "?", ItemLevelText(c)))
+    detail.title:SetText(c.name or "?")
     detail.title:SetTextColor(ClassColor(c.class))
     detail.stand:SetText(L("Stand: ") .. date("%d.%m.%Y %H:%M", c.updated or 0))
     for _, row in ipairs(slotRows) do
@@ -254,6 +279,7 @@ local function ShowDetail()
         row.up:SetText(UpgradeText(item))
         row.sock:SetText(SocketText(row.link, row.slot))
         row.ench:SetText(EnchantText(row.link, row.slot))
+        ShowDie(row, c.plan and c.plan[row.slot])
         if not row.need:HasFocus() then
             local text = c.needs[row.slot] or ""
             -- nur bei angeklickten Items kuerzen, selbst Getipptes bleibt wie es ist
@@ -455,7 +481,7 @@ end
 
 -- Sammelt echte Daten aus dem Spiel, damit die Aufwertung gezielt korrigiert werden kann
 function ns.Diagnose()
-    local out = { "Diagnose Meine Charaktere 14.0" }
+    local out = { "Diagnose Meine Charaktere 14.27" }
     local function Add(label, link)
         local raw = link and link:match("item:[%-%d:]+")
         if not raw then return end
@@ -500,6 +526,7 @@ StaticPopupDialogs["CHARUEBERSICHT_DELETE"] = {
         SortedKeys()
         ns.Refresh()
         if ns.RefreshPicker then ns.RefreshPicker() end
+        if ns.RefreshWeek then ns.RefreshWeek() end
     end,
     timeout = 0,
     whileDead = true,
@@ -540,7 +567,7 @@ function ns.Layout()
     local upW = s.showUpgrade and 84 or 0
     local sockW = s.showSockets and 48 or 0
     local enchW = s.showEnchants and 36 or 0
-    local free = width - 156 - upW - sockW - enchW -- Platz fuer Gegenstand und L("Braucht noch")
+    local free = width - 185 - upW - sockW - enchW -- Platz fuer Gegenstand und L("Braucht noch")
     local need = math.floor(free * 0.55)
     local item = free - need
     local base = 86 + item
@@ -553,8 +580,8 @@ function ns.Layout()
     local sockX = Within(base + 36 + upW + enchW + s.colSock, 48)
     local needBase = base + 36 + upW + enchW + sockW
     -- "Braucht noch": linker und rechter Rand des Feldes, unabhaengig von den anderen Spalten
-    local needX = math.max(82, math.min(needBase + s.colNeed - s.needL, width - 92))
-    local needEnd = math.min(width - 32, width - 32 + s.colNeed + s.needW)
+    local needX = math.max(82, math.min(needBase + s.colNeed - s.needL, width - 121))
+    local needEnd = math.min(width - 61, width - 61 + s.colNeed + s.needW)
     local needW = math.max(60, needEnd - needX)
     item = math.max(60, ilvlX - 86) -- Itemname reicht bis zur GS-Spalte
     main:SetSize(s.width + s.listWidth - 270, s.height + math.ceil(#ns.SLOTS * (step - auto)))
@@ -600,6 +627,9 @@ function ns.Layout()
         row.need:SetSize(needW, boxH)
         row.pick:SetPoint("TOPLEFT", needX + needW + 4, y)
         row.pick:SetHeight(boxH)
+        row.die:SetHeight(boxH)
+        local side = math.max(10, math.min(17, boxH - 3))
+        row.die.tex:SetSize(side, side)
     end
     local noteY = -46 - #ns.SLOTS * step
     detail.noteLabel:SetPoint("TOPLEFT", 0, noteY)
@@ -696,6 +726,23 @@ local function Build()
             ns.OpenPicker(selected, row.slot)
         end)
         pick:SetPoint("TOPLEFT", 575, y + 2)
+        local die = CreateFrame("Button", nil, detail, "BackdropTemplate")
+        die:SetSize(26, 22)
+        die:SetPoint("LEFT", pick, "RIGHT", 3, 0)
+        ns.Skin(die, 0.08, 0.08, 0.08, 1)
+        die.tex = die:CreateTexture(nil, "ARTWORK")
+        die.tex:SetTexture("Interface\\AddOns\\Charakteruebersicht\\wuerfel")
+        die.tex:SetSize(17, 17)
+        die.tex:SetPoint("CENTER")
+        die:SetScript("OnClick", function() TogglePlan(row.slot) end)
+        die:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L("Bonuswurf geplant"))
+            GameTooltip:AddLine(L("Klicken: Würfel an oder aus"), 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        die:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row.die = die
         local hover = CreateFrame("Frame", nil, detail)
         hover:SetPoint("TOPLEFT", 82, y)
         hover:SetSize(222, 22)
@@ -745,8 +792,10 @@ local function Build()
     local options = Button(main, L("Einstellungen"), 110, ns.OpenSettings)
     options:SetPoint("BOTTOMLEFT", 14, 12)
     local loot = Button(main, L("Beute ansehen"), 140, function() ns.OpenPicker(selected) end)
-    loot:SetPoint("BOTTOMRIGHT", -22, 12) -- Platz fuer den Griff
-    ns.Grip(main, "mainScale")
+    loot:SetPoint("BOTTOMRIGHT", -14, 12)
+    local week = Button(main, L("Wochencheck"), 110, function() ns.OpenWeek() end)
+    week:SetPoint("BOTTOM", 0, 12)
+    ns.KeepScale(main, "mainScale")
     ns.Layout()
 end
 
